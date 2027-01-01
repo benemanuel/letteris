@@ -25,6 +25,10 @@ if defined MISSING (
   exit /b 1
 )
 
+rem today's date, e.g. 01-Jan-2027, for letteris.utf8_txt and docs\index.html
+for /F %%d in ('powershell -NoProfile -Command "(Get-Date).ToString('dd-MMM-yyyy',[cultureinfo]::InvariantCulture)"') do set "TODAY=%%d"
+echo "Edited updated  %TODAY% " > ..\tmp.tmp
+
 echo backtogether - to take all parts together again
 copy ..\header.txt + ..\tmp.tmp ..\letteris.utf8_txt  >  NUL
 for /F "tokens=1,2" %%a in (..\booksnames.txt) do type ..\%%b.utf8_txt >> ..\letteris.utf8_txt
