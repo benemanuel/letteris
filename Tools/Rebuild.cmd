@@ -1,27 +1,31 @@
 @echo off
-cd %userprofile%\GitHub\letteris\Tools
-notepad %userprofile%\GitHub\letteris\README.md
-rem in first pass "until" was the book, from here on it's the date of change 
-for /F "tokens=3,4" %%a in ('findstr "until" %userprofile%\GitHub\letteris\README.md') do set CLIPBOARD_TEXT="Edited updated  %%a %%b"
-echo %CLIPBOARD_TEXT% | clip
-echo %CLIPBOARD_TEXT% > ..\tmp.tmp
-rem echo backtogether - to take all parts together again
-copy ..\header.txt + ..\tmp.tmp ..\letteris.utf8_txt  >  NUL
-rem echo updatehtml - create html files
-copy head.h + ..\tmp.tmp + body.h ..\docs\index.html /y >  NUL
-for /F "tokens=1,2" %%a in (..\booksnames.txt) do type ..\%%b.utf8_txt >> ..\letteris.utf8_txt
+setlocal
+cd /d "%~dp0"
+
+rem new book files, today's date, letteris.utf8_txt and the html
+call "%~dp0backtogether.bat"
+if errorlevel 1 (
+  echo Rebuild stopped.
+  exit /b 1
+)
+type ..\tmp.tmp | clip
+
+rem today's date in the "until update" line of README.md
+powershell -NoProfile -Command "$f=(Resolve-Path '..\README.md').Path; $d=(Get-Date).ToString('dd-MMM-yyyy',[cultureinfo]::InvariantCulture); $t=[IO.File]::ReadAllText($f); [IO.File]::WriteAllText($f,($t -replace 'until update \S+',('until update '+$d)))"
+
+echo statistics
 del statistics.txt /q
-for /F "tokens=1,2" %%a in (..\booksnames.txt) do statistics.bat %%a %%b
-rem from this point on the batch stops working
+for /F "tokens=1,2" %%a in (..\booksnames.txt) do call "%~dp0statistics.bat" %%a %%b
+
 findstr Version ..\metadata.txt
 notepad ..\metadata.txt
 pause
-rem create zip version of letteris
+
+rem create zip versions
 7z a ..\letteris.zip ..\letteris.utf8_txt
-rem for /F "tokens=1,2,3" %a in (%userprofile%\GitHub\letteris\booksnames.txt) DO createbooktex.bat %b %c 
-for /F "tokens=1,2,3" %%a in (%userprofile%\GitHub\letteris\booksnames.txt) DO createbooktex.bat %%b %%c 
-del *.tmp /q
+call "%~dp0createallbooks.bat"
+@echo off
+
 del ..\*.tmp /q
-createallbooks.bat
 echo to update html on server update GitHUB and follow instructions
 echo /var/www/hatanach/verse/setup/create/howto.txt
